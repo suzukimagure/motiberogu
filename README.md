@@ -36,4 +36,4 @@ python motivelog_main.py
 
 MIT License（`LICENSE` を参照）
 
-© openmura_system
+© すず
