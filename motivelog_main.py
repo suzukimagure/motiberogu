@@ -12,6 +12,11 @@ from motivelog_journal import (
 )
 from minigame_minesweeper import launch_minesweeper_game
 
+# 優先度ごとの文字色（それ以外の優先度は通常色）
+PRIORITY_COLORS = {"高": "#c0392b", "中": "#e67e22", "低": "#2471a3"}
+# タスク行の背景色（1行おきに切り替えて見やすくする）
+ROW_COLORS = ["#ffffff", "#f2f5f7"]
+
 # --- ポイントラベル更新 ---
 def get_reward_message(points):
     if points >= 100:
@@ -39,13 +44,22 @@ def complete_task_and_reward(task_id):
 def refresh_task_list(filtered_tasks=None):
     for widget in task_frame.winfo_children():
         widget.destroy()
-    tasks = filtered_tasks if filtered_tasks else get_all_incomplete_tasks_detailed()
+    # 検索結果が0件（空リスト）のときは「0件」と分かるようにする。
+    # None のときだけ通常の一覧を読み込む（以前は空リストでも全件表示になっていた）
+    tasks = get_all_incomplete_tasks_detailed() if filtered_tasks is None else filtered_tasks
+    if not tasks:
+        tk.Label(task_frame, text="表示する課題はありません。", fg="gray").grid(row=0, column=0, sticky="w", padx=5, pady=4)
+        return
     for i, (task_id, subject, desc, deadline, priority) in enumerate(tasks):
-        text = f"{subject} | {desc} | 期限: {deadline} | 優先度: {priority}"
-        tk.Label(task_frame, text=text).grid(row=i, column=0, sticky="w", padx=5)
-        tk.Button(task_frame, text="完了", command=lambda t=task_id: complete_task_and_reward(t)).grid(row=i, column=1)
+        bg = ROW_COLORS[i % len(ROW_COLORS)]
+        row = tk.Frame(task_frame, bg=bg)
+        row.grid(row=i, column=0, columnspan=3, sticky="ew", pady=1)
+        tk.Label(row, text=subject, font=("Helvetica", 10, "bold"), bg=bg).pack(side="left", padx=(6, 2))
+        tk.Label(row, text=f"| {desc} | 期限: {deadline} | ", bg=bg).pack(side="left")
+        tk.Label(row, text=f"優先度: {priority}", fg=PRIORITY_COLORS.get(priority, "black"), bg=bg).pack(side="left", padx=(0, 6))
+        tk.Button(task_frame, text="完了", command=lambda t=task_id: complete_task_and_reward(t)).grid(row=i, column=1, padx=2)
         tk.Button(task_frame, text="編集", command=lambda t=task_id, s=subject, d=desc, dl=deadline, p=priority:
-                  open_edit_popup(t, s, d, dl, p)).grid(row=i, column=2)
+                  open_edit_popup(t, s, d, dl, p)).grid(row=i, column=2, padx=2)
 
 def open_edit_popup(task_id, subject, desc, deadline, priority):
     popup = Toplevel(root)
@@ -54,10 +68,10 @@ def open_edit_popup(task_id, subject, desc, deadline, priority):
     values = [subject, desc, deadline, priority]
     entries = {}
     for i, label in enumerate(labels):
-        tk.Label(popup, text=label).grid(row=i, column=0)
+        tk.Label(popup, text=label).grid(row=i, column=0, padx=6, pady=2, sticky="e")
         entry = tk.Entry(popup, width=30)
         entry.insert(0, values[i])
-        entry.grid(row=i, column=1)
+        entry.grid(row=i, column=1, padx=6, pady=2)
         entries[label] = entry
     tk.Button(popup, text="保存", command=lambda: save_edited_task(task_id, entries, popup)).grid(row=4, column=0, columnspan=2, pady=10)
 
@@ -122,7 +136,7 @@ def open_journal_list():
         tk.Label(popup, text="まだ日記がありません。").pack(pady=10)
         return
     for date_str, title, content in entries:
-        tk.Label(popup, text=f"{date_str} - {title}", font=("Helvetica", 10, "bold")).pack(anchor="w", padx=10, pady=(8,2))
+        tk.Label(popup, text=f"{date_str} - {title}", font=("Helvetica", 10, "bold")).pack(anchor="w", padx=10, pady=(8, 2))
         tk.Message(popup, text=content, width=500).pack(anchor="w", padx=20)
 
 # --- アプリ起動 ---
@@ -130,14 +144,17 @@ def launch_app():
     global root, task_frame, search_entry, points_var
     root.title("モチべろぐ - 学習とやる気のデスクトップアシスタント")
 
+    tk.Label(root, text="モチべろぐ", font=("Helvetica", 16, "bold")).pack(pady=(10, 0))
+    tk.Label(root, text="学習とやる気のデスクトップアシスタント", fg="gray").pack()
+
     form = tk.Frame(root, padx=10, pady=5)
     form.pack()
     labels = ["科目名", "内容", "期限", "優先度"]
     inputs = {}
     for i, label in enumerate(labels):
-        tk.Label(form, text=label).grid(row=i, column=0)
+        tk.Label(form, text=label).grid(row=i, column=0, padx=4, pady=2, sticky="e")
         entry = tk.Entry(form, width=30)
-        entry.grid(row=i, column=1)
+        entry.grid(row=i, column=1, padx=4, pady=2)
         inputs[label] = entry
 
     def add_new_task():
@@ -171,7 +188,9 @@ def launch_app():
     tk.Button(actions, text="日記を読む", command=open_journal_list).pack(side="left", padx=5)
     tk.Button(actions, text="マインスイーパー 🎮", command=lambda: launch_minesweeper_game(root, get_total_points, add_motivation_point)).pack(side="left", padx=5)
 
-    task_frame = tk.Frame(root, padx=10, pady=10)
+    tk.Label(root, text="▼ 課題一覧", font=("Helvetica", 11, "bold")).pack(anchor="w", padx=12, pady=(6, 0))
+
+    task_frame = tk.Frame(root, padx=10, pady=6)
     task_frame.pack()
     refresh_task_list()
 

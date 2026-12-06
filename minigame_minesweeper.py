@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import messagebox
 import random
 
 GRID_SIZE = 5
@@ -6,7 +7,7 @@ NUM_MINES = 5
 
 def launch_minesweeper_game(root, get_points_callback, add_points_callback=None):
     if get_points_callback() < 25:
-        tk.messagebox.showinfo("条件未達", "このミニゲームはやる気ポイント25以上で開放されます！")
+        messagebox.showinfo("条件未達", "このミニゲームはやる気ポイント25以上で開放されます！")
         return
 
     game = tk.Toplevel(root)
@@ -37,16 +38,16 @@ def launch_minesweeper_game(root, get_points_callback, add_points_callback=None)
         btn = buttons[index]
         if index in mines:
             btn.config(text="💣", bg="red", state="disabled")
-            tk.messagebox.showinfo("ゲームオーバー", "地雷を踏みました！")
+            messagebox.showinfo("ゲームオーバー", "地雷を踏みました！")
             game.destroy()
         else:
             count = count_adjacent_mines(index)
             btn.config(text=str(count) if count > 0 else "", bg="lightgray", state="disabled")
             if len(revealed) == GRID_SIZE * GRID_SIZE - NUM_MINES:
-                tk.messagebox.showinfo("クリア！", "すべての安全なマスを開けました！")
+                messagebox.showinfo("クリア！", "すべての安全なマスを開けました！")
                 if add_points_callback:
                     add_points_callback(5)
-                    tk.messagebox.showinfo("報酬", "やる気ポイント +5！")
+                    messagebox.showinfo("報酬", "やる気ポイント +5！")
                 game.destroy()
 
     # --- グリッド生成 ---
@@ -56,4 +57,4 @@ def launch_minesweeper_game(root, get_points_callback, add_points_callback=None)
         btn.grid(row=row, column=col)
         buttons[i] = btn
 
-# © openmurasystem
+# © openmura_system
